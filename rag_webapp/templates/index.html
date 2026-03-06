@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>RAG Demo </title>
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --navy:    #1B2A4A;
+      --gold:    #C8973A;
+      --gold-lt: #E8B84B;
+      --white:   #FFFFFF;
+      --off:     #F8F6F2;
+      --border:  #E2DDD5;
+      --text:    #1A1A1A;
+      --muted:   #6B6560;
+      --green:   #1E6B3C;
+      --green-bg:#D6EDDF;
+      --red:     #8B1A1A;
+      --red-bg:  #FDECEA;
+      --blue-bg: #EAF2FB;
+      --shadow:  0 2px 12px rgba(27,42,74,.08);
+      --shadow-lg:0 8px 32px rgba(27,42,74,.13);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: "Times New Roman", Times, serif;
+      background: var(--white);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.7;
+    }
+
+    /* ── Header ───────────────────────────────────────────── */
+    header {
+      background: var(--navy);
+      padding: 0;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 16px rgba(0,0,0,.18);
+    }
+
+    .header-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .logo-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--gold-lt);
+      letter-spacing: .5px;
+    }
+
+    .logo-sub {
+      font-size: .78rem;
+      color: #8FA3BF;
+      font-style: italic;
+      margin-top: 1px;
+    }
+
+    .header-badges {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: .72rem;
+      font-family: "Courier New", monospace;
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 1px solid rgba(200,151,58,.4);
+      color: var(--gold-lt);
+      background: rgba(200,151,58,.08);
+      white-space: nowrap;
+    }
+
+    /* ── Hero ────────────────────────────────────────────── */
+    .hero {
+      background: linear-gradient(135deg, var(--navy) 0%, #243555 60%, #1B2A4A 100%);
+      padding: 56px 32px 48px;
+      text-align: center;
+    }
+
+    .hero h1 {
+      font-size: 2.6rem;
+      color: var(--white);
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 12px;
+    }
+
+    .hero h1 span { color: var(--gold-lt); }
+
+    .hero p {
+      color: #A8BDD4;
+      font-size: 1.05rem;
+      max-width: 600px;
+      margin: 0 auto 28px;
+      font-style: italic;
+    }
+
+    .pipeline-strip {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 0;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .pipeline-step {
+      background: rgba(255,255,255,.07);
+      border: 1px solid rgba(200,151,58,.3);
+      border-radius: 6px;
+      padding: 8px 18px;
+      color: var(--gold-lt);
+      font-size: .82rem;
+      font-weight: 600;
+      letter-spacing: .5px;
+    }
+
+    .pipeline-arrow {
+      color: rgba(200,151,58,.5);
+      font-size: 1rem;
+      padding: 0 6px;
+    }
+
+    /* ── Layout ───────────────────────────────────────────── */
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 40px 32px 80px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 32px;
+      align-items: start;
+    }
+
+    /* ── Section titles ───────────────────────────────────── */
+    .section-label {
+      font-size: .7rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+
+    .section-title {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 20px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--gold);
+      display: inline-block;
+    }
+
+    /* ── Q&A Panel ────────────────────────────────────────── */
+    .qa-panel {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .qa-panel-header {
+      background: var(--off);
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .qa-panel-body { padding: 24px; }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .question-input {
+      flex: 1;
+      font-family: "Times New Roman", Times, serif;
+      font-size: 1rem;
+      padding: 12px 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      outline: none;
+      transition: border-color .2s;
+      color: var(--text);
+      background: var(--white);
+    }
+
+    .question-input:focus { border-color: var(--navy); }
+
+    .question-input::placeholder { color: #BBAA99; font-style: italic; }
+
+    .btn {
+      font-family: "Times New Roman", Times, serif;
+      font-size: .95rem;
+      font-weight: 700;
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all .2s;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--navy);
+      color: var(--white);
+    }
+
+    .btn-primary:hover { background: #243555; transform: translateY(-1px); box-shadow: var(--shadow); }
+    .btn-primary:disabled { background: #9AAABF; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    .btn-secondary {
+      background: var(--off);
+      color: var(--navy);
+      border: 1.5px solid var(--border);
+    }
+
+    .btn-secondary:hover { background: #EDE9E2; }
+
+    /* sample questions */
+    .samples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .sample-btn {
+      font-family: "Times New Roman", Times, serif;
+      font-size: .8rem;
+      padding: 5px 12px;
+      background: var(--off);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      cursor: pointer;
+      color: var(--navy);
+      transition: all .15s;
+      font-style: italic;
+    }
+
+    .sample-btn:hover { background: var(--navy); color: var(--white); border-color: var(--navy); }
+
+    /* chat history */
+    .chat-history {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      max-height: 520px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .chat-history::-webkit-scrollbar { width: 4px; }
+    .chat-history::-webkit-scrollbar-track { background: var(--off); }
+    .chat-history::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .chat-bubble {
+      animation: fadeUp .3s ease forwards;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .bubble-question {
+      background: var(--navy);
+      color: var(--white);
+      padding: 12px 18px;
+      border-radius: 12px 12px 4px 12px;
+      font-size: .95rem;
+      align-self: flex-end;
+      max-width: 80%;
+      margin-left: auto;
+    }
+
+    .bubble-answer {
+      background: var(--off);
+      border: 1px solid var(--border);
+      border-radius: 4px 12px 12px 12px;
+      padding: 16px 18px;
+      font-size: .95rem;
+      line-height: 1.75;
+    }
+
+    .bubble-answer ul { padding-left: 20px; margin: 8px 0; }
+    .bubble-answer li { margin-bottom: 4px; }
+
+    .source-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .source-tag {
+      font-size: .72rem;
+      padding: 3px 10px;
+      background: var(--blue-bg);
+      border: 1px solid #BDD4EC;
+      border-radius: 20px;
+      color: #1B4A7A;
+      font-style: italic;
+    }
+
+    .score-inline {
+      font-size: .7rem;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+
+    /* loading spinner */
+    .loading {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 18px;
+      background: var(--off);
+      border-radius: 8px;
+      font-size: .9rem;
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid var(--border);
+      border-top-color: var(--navy);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* empty state */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+    }
+
+    .empty-icon { font-size: 2.5rem; margin-bottom: 12px; opacity: .4; }
+    .empty-state p { font-style: italic; font-size: .95rem; }
+
+    /* ── Sidebar ──────────────────────────────────────────── */
+    .sidebar { display: flex; flex-direction: column; gap: 24px; }
+
+    .card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      background: var(--off);
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+      font-size: .85rem;
+      color: var(--navy);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .card-body { padding: 16px 20px; }
+
+    /* system info */
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: .83rem;
+    }
+
+    .info-row:last-child { border-bottom: none; }
+    .info-label { color: var(--muted); }
+    .info-value { font-weight: 700; color: var(--navy); font-size: .8rem; font-family: "Courier New", monospace; }
+
+    /* doc list */
+    .doc-list { display: flex; flex-direction: column; gap: 6px; }
+
+    .doc-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: .83rem;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: var(--off);
+      color: var(--navy);
+    }
+
+    .doc-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--gold);
+      flex-shrink: 0;
+    }
+
+    /* ── Evaluation Panel ─────────────────────────────────── */
+    .eval-section { margin-top: 40px; }
+
+    .eval-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    #eval-container { display: none; }
+
+    .eval-loading {
+      display: none;
+      text-align: center;
+      padding: 40px;
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .eval-loading .spinner {
+      width: 32px; height: 32px;
+      border-width: 3px;
+      margin: 0 auto 16px;
+    }
+
+    /* summary cards */
+    .metric-cards {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .metric-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 14px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      transition: transform .2s;
+    }
+
+    .metric-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+
+    .metric-card.overall { border-color: var(--gold); background: #FFFBF3; }
+
+    .metric-score {
+      font-size: 2rem;
+      font-weight: 700;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .metric-name {
+      font-size: .72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .metric-bar-wrap {
+      height: 4px;
+      background: var(--border);
+      border-radius: 4px;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+
+    .metric-bar {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 1s ease;
+    }
+
+    .pass  { color: var(--green); }
+    .fail  { color: var(--red); }
+    .bar-pass { background: var(--green); }
+    .bar-fail { background: var(--red); }
+    .bar-gold { background: var(--gold); }
+
+    /* results table */
+    .results-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .88rem;
+    }
+
+    .results-table th {
+      background: var(--navy);
+      color: var(--white);
+      padding: 10px 14px;
+      text-align: left;
+      font-size: .78rem;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+    }
+
+    .results-table td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    .results-table tr:last-child td { border-bottom: none; }
+    .results-table tr:nth-child(even) td { background: var(--off); }
+
+    .score-chip {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: .78rem;
+      font-weight: 700;
+    }
+
+    .chip-pass { background: var(--green-bg); color: var(--green); }
+    .chip-fail { background: var(--red-bg); color: var(--red); }
+
+    .reason-text {
+      font-size: .76rem;
+      color: var(--muted);
+      font-style: italic;
+      margin-top: 3px;
+    }
+
+    /* ── Footer ───────────────────────────────────────────── */
+    footer {
+      background: var(--navy);
+      color: #7A95B5;
+      text-align: center;
+      padding: 20px;
+      font-size: .8rem;
+      font-style: italic;
+    }
+
+    footer span { color: var(--gold-lt); }
+
+    /* ── Responsive ───────────────────────────────────────── */
+    @media (max-width: 768px) {
+      .grid { grid-template-columns: 1fr; }
+      .metric-cards { grid-template-columns: repeat(2, 1fr); }
+      .hero h1 { font-size: 1.8rem; }
+      .pipeline-strip { gap: 4px; }
+      .pipeline-step { font-size: .7rem; padding: 6px 10px; }
+      .header-badges { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ─────────────────────────────────────────────────────────── -->
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <span class="logo-title">⚡ RAG Demo System</span>
+      <span class="logo-sub">AI Engineering </span>
+    </div>
+    <div class="header-badges">
+      <span class="badge">{{ chat_model }}</span>
+      <span class="badge">{{ embed_model }}</span>
+      <span class="badge">{{ num_chunks }} chunks</span>
+    </div>
+  </div>
+</header>
+
+<!-- ── Hero ───────────────────────────────────────────────────────────── -->
+<div class="hero">
+  <h1>Retrieval-<span>Augmented</span> Generation</h1>
+  <p>Ask questions grounded in real documents. Every answer is cited, verified, and evaluated.</p>
+  <div class="pipeline-strip">
+    <div class="pipeline-step">① Chunk</div>
+    <div class="pipeline-arrow">→</div>
+    <div class="pipeline-step">② Embed</div>
+    <div class="pipeline-arrow">→</div>
+    <div class="pipeline-step">③ Retrieve</div>
+    <div class="pipeline-arrow">→</div>
+    <div class="pipeline-step">④ Generate</div>
+    <div class="pipeline-arrow">→</div>
+    <div class="pipeline-step">⑤ Evaluate</div>
+  </div>
+</div>
+
+<!-- ── Main ───────────────────────────────────────────────────────────── -->
+<div class="container">
+  <div class="grid">
+
+    <!-- Q&A Panel -->
+    <div>
+      <p class="section-label">Interactive Demo</p>
+      <div class="qa-panel">
+        <div class="qa-panel-header">
+          <div class="section-title" style="margin-bottom:0; padding-bottom:0; border-bottom:none; font-size:1.1rem;">Ask the Knowledge Base</div>
+        </div>
+        <div class="qa-panel-body">
+
+          <!-- Sample questions -->
+          <p style="font-size:.82rem; color:var(--muted); margin-bottom:8px; font-style:italic;">Try a sample question:</p>
+          <div class="samples">
+            <button class="sample-btn" onclick="setQuestion(this)">What is hallucination in LLMs?</button>
+            <button class="sample-btn" onclick="setQuestion(this)">What are the 4 steps of RAG?</button>
+            <button class="sample-btn" onclick="setQuestion(this)">What is Chain-of-Thought prompting?</button>
+            <button class="sample-btn" onclick="setQuestion(this)">How do LLM agents use tools?</button>
+            <button class="sample-btn" onclick="setQuestion(this)">What is faithfulness in evaluation?</button>
+          </div>
+
+          <!-- Input -->
+          <div class="input-row">
+            <input id="questionInput" class="question-input"
+              type="text" placeholder="Ask anything about AI, LLMs, RAG, Agents…"
+              onkeydown="if(event.key==='Enter') askQuestion()" />
+            <button id="askBtn" class="btn btn-primary" onclick="askQuestion()">Ask →</button>
+          </div>
+
+          <!-- Loading -->
+          <div id="loading" class="loading">
+            <div class="spinner"></div>
+            Retrieving context and generating answer…
+          </div>
+
+          <!-- Chat history -->
+          <div id="chatHistory" class="chat-history">
+            <div class="empty-state">
+              <div class="empty-icon">💬</div>
+              <p>Your answers will appear here.<br>Start by typing a question above.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+
+      <!-- System Info -->
+      <div class="card">
+        <div class="card-header">⚙ System Configuration</div>
+        <div class="card-body">
+          <div class="info-row">
+            <span class="info-label">LLM</span>
+            <span class="info-value">LLaMA 3.3 70B</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Provider</span>
+            <span class="info-value">Groq (Free)</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Embeddings</span>
+            <span class="info-value">MiniLM-L6-v2</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Chunk Size</span>
+            <span class="info-value">{{ chunk_size }} words</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Top-K</span>
+            <span class="info-value">{{ top_k }} chunks</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Total Chunks</span>
+            <span class="info-value">{{ num_chunks }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Temperature</span>
+            <span class="info-value">0.0 (deterministic)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Knowledge Base -->
+      <div class="card">
+        <div class="card-header">📚 Knowledge Base</div>
+        <div class="card-body">
+          <div class="doc-list">
+            {% for doc in docs %}
+            <div class="doc-item">
+              <div class="doc-dot"></div>
+              {{ doc }}
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Eval -->
+      <div class="card">
+        <div class="card-header">📊 Evaluation</div>
+        <div class="card-body">
+          <p style="font-size:.85rem; color:var(--muted); margin-bottom:14px; font-style:italic;">
+            Run the full 5-question evaluation suite with LLM-as-Judge scoring across 3 metrics.
+          </p>
+          <button class="btn btn-primary" style="width:100%;" onclick="scrollToEval()">
+            Run Evaluation Suite →
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── Evaluation Section ─────────────────────────────────────────── -->
+  <div class="eval-section" id="evalSection">
+    <div class="eval-header">
+      <div>
+        <p class="section-label">LLM-as-Judge · 5 Golden Questions</p>
+        <div class="section-title">Evaluation Suite</div>
+      </div>
+      <button id="runEvalBtn" class="btn btn-primary" onclick="runEvaluation()">
+        ▶ Run Evaluation
+      </button>
+    </div>
+
+    <p style="font-size:.9rem; color:var(--muted); margin-bottom:24px; font-style:italic;">
+      The system asks itself 5 pre-defined questions with known answers, then uses LLaMA 3 as a judge
+      to score faithfulness, answer relevancy, and context recall on a 0–1 scale.
+      <em>This takes about 30–60 seconds.</em>
+    </p>
+
+    <!-- Eval Loading -->
+    <div id="evalLoading" class="eval-loading">
+      <div class="spinner"></div>
+      <p>Running evaluation across 5 questions…<br>
+      <span style="font-size:.8rem;">Generating answers → Scoring with LLM-as-Judge</span></p>
+    </div>
+
+    <!-- Results -->
+    <div id="eval-container">
+
+      <!-- Summary Cards -->
+      <div class="metric-cards" id="metricCards"></div>
+
+      <!-- Detailed Table -->
+      <div class="card">
+        <div class="card-header">Detailed Results — All 5 Questions</div>
+        <div class="card-body" style="padding:0; overflow-x:auto;">
+          <table class="results-table" id="resultsTable">
+            <thead>
+              <tr>
+                <th style="width:32%">Question</th>
+                <th>Faithfulness</th>
+                <th>Relevancy</th>
+                <th>Recall</th>
+                <th style="width:28%">Judge Notes</th>
+              </tr>
+            </thead>
+            <tbody id="resultsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Footer ──────────────────────────────────────────────────────────── -->
+<footer>
+  Stack: <span>Flask · Groq · LLaMA 3 · Sentence Transformers</span> 
+</footer>
+
+<script>
+  // ── Ask Question ───────────────────────────────────────────────────────
+  let firstMessage = true;
+
+  function setQuestion(btn) {
+    document.getElementById("questionInput").value = btn.textContent;
+    document.getElementById("questionInput").focus();
+  }
+
+  async function askQuestion() {
+    const input = document.getElementById("questionInput");
+    const question = input.value.trim();
+    if (!question) return;
+
+    const askBtn = document.getElementById("askBtn");
+    const loading = document.getElementById("loading");
+    const history = document.getElementById("chatHistory");
+
+    // Clear empty state on first message
+    if (firstMessage) {
+      history.innerHTML = "";
+      firstMessage = false;
+    }
+
+    // Disable input
+    askBtn.disabled = true;
+    input.disabled  = true;
+    loading.style.display = "flex";
+
+    // Add question bubble
+    const bubble = document.createElement("div");
+    bubble.className = "chat-bubble";
+    bubble.innerHTML = `<div class="bubble-question">${escHtml(question)}</div>`;
+    history.appendChild(bubble);
+    history.scrollTop = history.scrollHeight;
+
+    input.value = "";
+
+    try {
+      const res  = await fetch("/api/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question })
+      });
+      const data = await res.json();
+
+      if (data.error) {
+        appendError(history, data.error);
+      } else {
+        appendAnswer(history, data.answer, data.sources);
+      }
+    } catch (e) {
+      appendError(history, "Network error — is the server running?");
+    }
+
+    loading.style.display = "none";
+    askBtn.disabled = false;
+    input.disabled  = false;
+    input.focus();
+    history.scrollTop = history.scrollHeight;
+  }
+
+  function appendAnswer(history, answer, sources) {
+    const formatted = answer
+      .replace(/\n\n/g, "<br><br>")
+      .replace(/\n/g, "<br>")
+      .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*(.*?)\*/g, "<em>$1</em>")
+      .replace(/^• /gm, "")
+      .replace(/^- /gm, "");
+
+    const sourceTags = sources.map(s =>
+      `<span class="source-tag" title="Similarity: ${s.score}">
+         📄 ${escHtml(s.source)}
+         <span class="score-inline">${s.score}</span>
+       </span>`
+    ).join("");
+
+    const bubble = document.createElement("div");
+    bubble.className = "chat-bubble";
+    bubble.innerHTML = `
+      <div class="bubble-answer">
+        ${formatted}
+        <div class="source-tags">${sourceTags}</div>
+      </div>`;
+    history.appendChild(bubble);
+  }
+
+  function appendError(history, msg) {
+    const bubble = document.createElement("div");
+    bubble.className = "chat-bubble";
+    bubble.innerHTML = `<div class="bubble-answer" style="border-color:#EDBBBB; background:var(--red-bg); color:var(--red);">⚠ ${escHtml(msg)}</div>`;
+    history.appendChild(bubble);
+  }
+
+  function escHtml(t) {
+    return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+
+  // ── Evaluation ─────────────────────────────────────────────────────────
+  function scrollToEval() {
+    document.getElementById("evalSection").scrollIntoView({ behavior: "smooth" });
+    setTimeout(runEvaluation, 600);
+  }
+
+  async function runEvaluation() {
+    const btn       = document.getElementById("runEvalBtn");
+    const loading   = document.getElementById("evalLoading");
+    const container = document.getElementById("eval-container");
+
+    btn.disabled = true;
+    btn.textContent = "Running…";
+    loading.style.display = "block";
+    container.style.display = "none";
+
+    try {
+      const res  = await fetch("/api/evaluate", { method: "POST" });
+      const data = await res.json();
+
+      if (data.error) {
+        alert("Evaluation error: " + data.error);
+      } else {
+        renderEvalResults(data);
+        container.style.display = "block";
+      }
+    } catch (e) {
+      alert("Network error during evaluation.");
+    }
+
+    loading.style.display = "none";
+    btn.disabled = false;
+    btn.textContent = "▶ Re-run Evaluation";
+  }
+
+  function renderEvalResults(data) {
+    const s = data.summary;
+    const cardsEl = document.getElementById("metricCards");
+
+    const metrics = [
+      { name: "Faithfulness",      key: "faithfulness",     target: 0.85 },
+      { name: "Answer Relevancy",  key: "answer_relevancy", target: 0.80 },
+      { name: "Context Recall",    key: "context_recall",   target: 0.75 },
+      { name: "Overall Score",     key: "overall",          target: 0.75, isOverall: true },
+    ];
+
+    cardsEl.innerHTML = metrics.map(m => {
+      const val   = s[m.key];
+      const pass  = val >= m.target;
+      const pct   = Math.round(val * 100);
+      return `
+        <div class="metric-card ${m.isOverall ? 'overall' : ''}">
+          <div class="metric-score ${pass ? 'pass' : 'fail'}">${(val * 100).toFixed(1)}%</div>
+          <div class="metric-name">${m.name}</div>
+          <div class="metric-bar-wrap">
+            <div class="metric-bar ${m.isOverall ? 'bar-gold' : pass ? 'bar-pass' : 'bar-fail'}"
+                 style="width:0%" data-target="${pct}%"></div>
+          </div>
+        </div>`;
+    }).join("");
+
+    // Animate bars
+    requestAnimationFrame(() => {
+      document.querySelectorAll(".metric-bar").forEach(bar => {
+        bar.style.width = bar.dataset.target;
+      });
+    });
+
+    // Results table
+    const tbody = document.getElementById("resultsBody");
+    tbody.innerHTML = data.results.map((r, i) => {
+      const f  = r.faithfulness,
+            rv = r.answer_relevancy,
+            rc = r.context_recall;
+      return `
+        <tr>
+          <td style="font-weight:600; font-size:.85rem;">Q${i+1}. ${escHtml(r.question)}</td>
+          <td>
+            <span class="score-chip ${f >= 0.85 ? 'chip-pass' : 'chip-fail'}">${(f*100).toFixed(0)}%</span>
+            <div class="reason-text">${escHtml(r.faithfulness_reason || "")}</div>
+          </td>
+          <td>
+            <span class="score-chip ${rv >= 0.80 ? 'chip-pass' : 'chip-fail'}">${(rv*100).toFixed(0)}%</span>
+            <div class="reason-text">${escHtml(r.relevancy_reason || "")}</div>
+          </td>
+          <td>
+            <span class="score-chip ${rc >= 0.75 ? 'chip-pass' : 'chip-fail'}">${(rc*100).toFixed(0)}%</span>
+            <div class="reason-text">${escHtml(r.recall_reason || "")}</div>
+          </td>
+          <td style="font-size:.78rem; color:var(--muted); font-style:italic;">
+            ${escHtml(r.faithfulness_reason || "")}
+          </td>
+        </tr>`;
+    }).join("");
+  }
+</script>
+</body>
+</html>

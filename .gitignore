@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.Python
+*.egg-info/
+
+# Virtual environment — never commit this
+venv/
+env/
+.venv/
+
+# Environment variables — NEVER commit your API key
+.env
+*.env
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Eval output
+eval_results.json
+
+# Model cache
+.cache/
